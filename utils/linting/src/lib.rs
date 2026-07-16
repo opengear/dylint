@@ -293,19 +293,6 @@ macro_rules! __declare_and_register_lint {
     };
 }
 
-#[rustversion::before(2022-09-08)]
-#[doc(hidden)]
-#[macro_export]
-macro_rules! __make_late_closure {
-    ($pass:expr) => {
-        || Box::new($pass)
-    };
-}
-
-// smoelius: Relevant PR and merge commit:
-// - https://github.com/rust-lang/rust/pull/101501
-// - https://github.com/rust-lang/rust/commit/87788097b776f8e3662f76627944230684b671bd
-#[rustversion::since(2022-09-08)]
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __make_late_closure {
@@ -500,25 +487,6 @@ trait EnvDepInfo {
 }
 
 impl EnvDepInfo for rustc_session::Session {
-    #[rustversion::before(2024-03-05)]
-    fn env_depinfo(
-        &self,
-    ) -> &rustc_data_structures::sync::Lock<
-        rustc_data_structures::fx::FxIndexSet<(Symbol, Option<Symbol>)>,
-    > {
-        &self.parse_sess.env_depinfo
-    }
-
-    #[rustversion::all(since(2024-03-05), before(2026-03-18))]
-    fn env_depinfo(
-        &self,
-    ) -> &rustc_data_structures::sync::Lock<
-        rustc_data_structures::fx::FxIndexSet<(Symbol, Option<Symbol>)>,
-    > {
-        &self.psess.env_depinfo
-    }
-
-    #[rustversion::since(2026-03-18)]
     fn env_depinfo(
         &self,
     ) -> &rustc_data_structures::sync::Lock<
@@ -535,21 +503,6 @@ trait FileDepInfo {
 }
 
 impl FileDepInfo for rustc_session::Session {
-    #[rustversion::before(2024-03-05)]
-    fn file_depinfo(
-        &self,
-    ) -> &rustc_data_structures::sync::Lock<rustc_data_structures::fx::FxIndexSet<Symbol>> {
-        &self.parse_sess.file_depinfo
-    }
-
-    #[rustversion::all(since(2024-03-05), before(2026-03-18))]
-    fn file_depinfo(
-        &self,
-    ) -> &rustc_data_structures::sync::Lock<rustc_data_structures::fx::FxIndexSet<Symbol>> {
-        &self.psess.file_depinfo
-    }
-
-    #[rustversion::since(2026-03-18)]
     fn file_depinfo(
         &self,
     ) -> &rustc_data_structures::sync::Lock<rustc_data_structures::fx::FxIndexSet<Symbol>> {
@@ -655,62 +608,14 @@ fn try_init_config_guarded(sess: &rustc_session::Session) -> ConfigResult<()> {
     Ok(())
 }
 
-#[rustversion::before(2023-01-19)]
-fn local_crate_source_file(sess: &rustc_session::Session) -> Option<PathBuf> {
-    sess.local_crate_source_file.clone()
-}
-
-// smoelius: Relevant PR and merge commit:
-// - https://github.com/rust-lang/rust/pull/106810
-// - https://github.com/rust-lang/rust/commit/65d2f2a5f9c323c88d1068e8e90d0b47a20d491c
-#[rustversion::all(since(2023-01-19), before(2024-03-29))]
-fn local_crate_source_file(sess: &rustc_session::Session) -> Option<PathBuf> {
-    sess.local_crate_source_file()
-}
-
-// smoelius: Relevant PR and merge commit:
-// - https://github.com/rust-lang/rust/pull/122450
-// - https://github.com/rust-lang/rust/commit/685927aae69657b46323cffbeb0062835bd7fa2b
-#[rustversion::since(2024-03-29)]
 fn local_crate_source_file(sess: &rustc_session::Session) -> Option<PathBuf> {
     use rustc_span::RealFileName;
     sess.local_crate_source_file()
         .and_then(RealFileName::into_local_path)
 }
 
-#[rustversion::before(2023-06-28)]
-fn early_error(msg: String) -> ! {
-    rustc_session::early_error(
-        rustc_session::config::ErrorOutputType::default(),
-        Box::leak(msg.into_boxed_str()) as &str,
-    )
-}
-
-#[rustversion::since(2023-06-28)]
 extern crate rustc_errors;
 
-#[rustversion::all(since(2023-06-28), before(2023-12-18))]
-fn early_error(msg: impl Into<rustc_errors::DiagnosticMessage>) -> ! {
-    let handler =
-        rustc_session::EarlyErrorHandler::new(rustc_session::config::ErrorOutputType::default());
-    handler.early_error(msg)
-}
-
-#[rustversion::all(since(2023-12-18), before(2023-12-23))]
-fn early_error(msg: impl Into<rustc_errors::DiagnosticMessage>) -> ! {
-    let handler =
-        rustc_session::EarlyDiagCtxt::new(rustc_session::config::ErrorOutputType::default());
-    handler.early_error(msg)
-}
-
-#[rustversion::all(since(2023-12-23), before(2024-03-05))]
-fn early_error(msg: impl Into<rustc_errors::DiagnosticMessage>) -> ! {
-    let handler =
-        rustc_session::EarlyDiagCtxt::new(rustc_session::config::ErrorOutputType::default());
-    handler.early_fatal(msg)
-}
-
-#[rustversion::since(2024-03-05)]
 fn early_error(msg: impl Into<rustc_errors::DiagMessage>) -> ! {
     let handler =
         rustc_session::EarlyDiagCtxt::new(rustc_session::config::ErrorOutputType::default());
